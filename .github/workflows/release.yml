@@ -3,6 +3,11 @@
 name: Release
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.6.0)"
+        required: false
+        type: string
   push:
     tags:
       - v*
@@ -11,7 +16,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: ${{ github.ref_name }}
+  VERSION: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build-linux:
@@ -152,7 +157,7 @@ jobs:
 
   release:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     needs: [build-linux, build-windows]
 
     steps:
@@ -174,6 +179,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tag_name: ${{ env.VERSION }}
           name: ${{ env.VERSION }}
           prerelease: false
           draft: false
