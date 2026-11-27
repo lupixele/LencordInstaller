@@ -20,17 +20,22 @@ var FilesDirErr error
 var Patcher string
 
 func init() {
-	if dir := os.Getenv("VENCORD_USER_DATA_DIR"); dir != "" {
-		Log.Debug("Using VENCORD_USER_DATA_DIR")
+	if dir := func() string {
+		if d := os.Getenv("LENCORD_USER_DATA_DIR"); d != "" {
+			return d
+		}
+		return os.Getenv("VENCORD_USER_DATA_DIR")
+	}(); dir != "" {
+		Log.Debug("Using LENCORD/VENCORD_USER_DATA_DIR")
 		BaseDir = dir
 	} else if dir = os.Getenv("DISCORD_USER_DATA_DIR"); dir != "" {
-		Log.Debug("Using DISCORD_USER_DATA_DIR/../VencordData")
-		BaseDir = path.Join(dir, "..", "VencordData")
+		Log.Debug("Using DISCORD_USER_DATA_DIR/../LencordData")
+		BaseDir = path.Join(dir, "..", "LencordData")
 	} else {
 		Log.Debug("Using UserConfig")
 		configDir, err := os.UserConfigDir()
 		Log.FatalIfErr(err)
-		BaseDir = path.Join(configDir, "Vencord")
+		BaseDir = path.Join(configDir, "Lencord")
 	}
 	FilesDir = path.Join(BaseDir, "dist")
 	if !ExistsFile(FilesDir) {

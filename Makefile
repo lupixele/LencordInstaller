@@ -92,7 +92,7 @@ endif
 		build/VencordInstaller.app
 endif # DMG
 else # GUI
-	mv build/installer-$(ARCH) build/VencordInstallerCli-$(PLATFORM)
+	mv build/installer-$(ARCH) build/LencordInstallerCli-$(PLATFORM)
 endif # GUI
 
 else ifeq ($(PLATFORM),windows) # PLATFORM
@@ -103,15 +103,15 @@ else ifeq ($(PLATFORM),windows) # PLATFORM
 	CGO_ENABLED=$(CGO) GOOS=$(PLATFORM) GOARCH=$(ARCH) \
 		go build -v -tags "$(TAGS)" \
 		-ldflags "$(LDFLAGS)" \
-		-o build/VencordInstaller$(POSTFIX).exe
+		-o build/LencordInstaller$(POSTFIX).exe
 
 else # PLATFORM
 	CGO_ENABLED=$(CGO) GOOS=$(PLATFORM) GOARCH=$(ARCH) go build \
 		-v \
 		-tags "$(TAGS)" \
 		-ldflags "$(LDFLAGS)" \
-		-o build/VencordInstaller$(POSTFIX)-$(PLATFORM)
-	chmod +x build/VencordInstaller$(POSTFIX)-$(PLATFORM)
+		-o build/LencordInstaller$(POSTFIX)-$(PLATFORM)
+	chmod +x build/LencordInstaller$(POSTFIX)-$(PLATFORM)
 endif
 
 clean:

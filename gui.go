@@ -38,8 +38,8 @@ import (
 )
 
 const (
-	VencordRepoUrl   = "https://github.com/Vendicated/Vencord"
-	InstallerRepoUrl = "https://github.com/Vencord/Installer"
+	VencordRepoUrl   = "https://github.com/lupixele/Lencord"
+	InstallerRepoUrl = "https://github.com/lupixele/LencordInstaller"
 )
 
 var (
@@ -207,7 +207,7 @@ func handleWheelZoom() {
 
 func main() {
 	const width, height = 1200, 800
-	win = g.NewMasterWindow("Vencord Installer", width, height, 0)
+	win = g.NewMasterWindow("Lencord Installer", width, height, 0)
 	wayland := C.glfwGetPlatform() == C.GLFW_PLATFORM_WAYLAND
 	// GLFW 3.3 scaled the initial window on platforms with pixel-based window coordinates.
 	if runtime.GOOS == "windows" || (runtime.GOOS == "linux" && !wayland) {
@@ -362,7 +362,7 @@ func InstallLatestBuilds() (err error) {
 
 	err = installLatestBuilds()
 	if err != nil {
-		ShowErrorModal("Failed to install the latest Vencord builds from GitHub", err.Error(), "https://vencord.dev/support/#Failed-to-install-the-latest-Vencord-builds-from-GitHub")
+		ShowErrorModal("Failed to install the latest Lencord builds from GitHub", err.Error(), InstallerRepoUrl+"/issues")
 	}
 	return
 }
@@ -459,14 +459,14 @@ func handleErr(di *DiscordInstall, err error, action string) {
 		}
 	}
 
-	ShowErrorModal("Failed to "+action+" this Install.", err.Error(), "https://vencord.dev/support/#Failed-to-patch-this-Install")
+	ShowErrorModal("Failed to "+action+" this Install.", err.Error(), InstallerRepoUrl+"/issues")
 }
 
 func HandleScuffedInstall() {
 	g.OpenPopup("#scuffed-install")
 }
 
-const fullDiskAccessRetry = "If access is already enabled, remove Vencord Installer from the list, add it again, and restart the installer."
+const fullDiskAccessRetry = "If access is already enabled, remove Lencord Installer from the list, add it again, and restart the installer."
 
 func fullDiskAccessButton() g.Widget {
 	return fontSemiBold(20).style().To(
@@ -591,8 +591,8 @@ func renderFilesDirErr() g.Widget {
 			"FilesDirErrCard",
 			ThemeAccentRed,
 			ThemeBgVisualRed,
-			"Failed to initialize Vencord data directory",
-			"Error: Failed to create "+FilesDirErr.Error()+"\nResolve this error, then restart Vencord Installer.",
+			"Failed to initialize Lencord data directory",
+			"Error: Failed to create "+FilesDirErr.Error()+"\nResolve this error, then restart Lencord Installer.",
 			nil,
 		),
 	}
@@ -937,13 +937,13 @@ func renderHeaderMetadata() g.Widget {
 	case GithubError != nil:
 		buildItems = append(buildItems, rowAlignedLabel("Offline / Release fetch failed", ThemeAccentRed, metaSemi))
 	case !githubDone.Load():
-		buildItems = append(buildItems, rowAlignedLabel("Checking latest Vencord build...", ThemeGrey1, metaFont))
+		buildItems = append(buildItems, rowAlignedLabel("Checking latest Lencord build...", ThemeGrey1, metaFont))
 	case LatestHash != "" && LatestHash != "Unknown":
 		hash := LatestHash
 		url := vencordCommitUrl(hash)
 		buildItems = append(buildItems,
-			rowAlignedLabel("Latest Vencord:", ThemeGrey2, metaFont),
-			rowAlignedLink(hash, "Open Vencord commit "+hash+" on GitHub", metaSemi, padX, padY, func() {
+			rowAlignedLabel("Latest Lencord:", ThemeGrey2, metaFont),
+			rowAlignedLink(hash, "Open Lencord commit "+hash+" on GitHub", metaSemi, padX, padY, func() {
 				g.OpenURL(url)
 			}),
 		)
@@ -955,7 +955,7 @@ func renderHeaderMetadata() g.Widget {
 			buildItems = append(buildItems,
 				rowAlignedLabel("|", ThemeGrey0, metaFont),
 				rowAlignedLabel("Installed:", ThemeGrey2, metaFont),
-				rowAlignedLink(installed, "Open installed Vencord commit "+installed+" on GitHub", metaSemi, padX, padY, func() {
+				rowAlignedLink(installed, "Open installed Lencord commit "+installed+" on GitHub", metaSemi, padX, padY, func() {
 					g.OpenURL(installedUrl)
 				}),
 			)
@@ -991,7 +991,7 @@ func renderHeader() g.Widget {
 		if appIcon != nil {
 			var titleH, metaH float32
 			fontSemiBold(40).style().To(g.Custom(func() {
-				_, titleH = g.CalcTextSize("Vencord Installer")
+				_, titleH = g.CalcTextSize("Lencord Installer")
 			})).Build()
 			fontRegular(18).style().To(g.Custom(func() {
 				_, metaH = g.CalcTextSize("Ag")
@@ -1011,7 +1011,7 @@ func renderHeader() g.Widget {
 		g.Column(
 			fontSemiBold(40).style().
 				SetColor(g.StyleColorText, ThemeAccentPurple).
-				To(g.Label("Vencord Installer")),
+				To(g.Label("Lencord Installer")),
 			renderHeaderMetadata(),
 		).Build()
 	})
@@ -1077,7 +1077,7 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 				ThemeAccentRed,
 				ThemeBgVisualRed,
 				"Permission denied while looking for Discord",
-				"Enable Full Disk Access for Vencord Installer in System Settings, then click Refresh. "+fullDiskAccessRetry,
+				"Enable Full Disk Access for Lencord Installer in System Settings, then click Refresh. "+fullDiskAccessRetry,
 				fullDiskAccessButton(),
 			)
 		}, nil},
@@ -1119,7 +1119,7 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 			}
 
 			if d.isPatched {
-				items = append(items, rowAlignedLabel("[Vencord Installed]", ThemeAccentGreen, badgeFont))
+				items = append(items, rowAlignedLabel("[Lencord Installed]", ThemeAccentGreen, badgeFont))
 			}
 			if d.isOpenAsar != nil && *d.isOpenAsar {
 				items = append(items, rowAlignedLabel("[OpenAsar]", ThemeAccentAqua, badgeFont))
@@ -1246,16 +1246,16 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 		installDisabled := GithubError != nil || waitingGithub || noSelection
 		actionDisabled := noSelection
 
-		installTip := "Patch the selected Discord install with Vencord"
+		installTip := "Patch the selected Discord install with Lencord"
 		if GithubError != nil {
-			installTip = "Unavailable: failed to fetch Vencord release info from GitHub"
+			installTip = "Unavailable: failed to fetch Lencord release info from GitHub"
 		} else if waitingGithub {
-			installTip = "Waiting for latest Vencord release info from GitHub..."
+			installTip = "Waiting for latest Lencord release info from GitHub..."
 		} else if noSelection {
 			installTip = "Select a Discord installation first"
 		}
 
-		repairTip := "Re-download the latest Vencord build and repair the selected install"
+		repairTip := "Re-download the latest Lencord build and repair the selected install"
 		if installDisabled {
 			repairTip = installTip
 		}
@@ -1277,7 +1277,7 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 						}
 					}
 				}),
-				accentButton("Uninstall", ThemeAccentRed, btnW, btnH, actionDisabled, "Remove Vencord from the selected Discord install", handleUnpatch),
+				accentButton("Uninstall", ThemeAccentRed, btnW, btnH, actionDisabled, "Remove Lencord from the selected Discord install", handleUnpatch),
 				accentButton(openAsarLabel, openAsarColor, btnW, btnH, actionDisabled, openAsarTip, handleOpenAsar),
 			),
 		).Build()
@@ -1290,12 +1290,12 @@ func renderFooter() g.Widget {
 	padY := scaled(3)
 
 	items := []alignedRowItem{
-		rowAlignedLink("vencord.dev", "https://vencord.dev", footerFont, padX, padY, func() {
-			g.OpenURL("https://vencord.dev")
+		rowAlignedLink("Upstream Vencord", "https://github.com/Vendicated/Vencord", footerFont, padX, padY, func() {
+			g.OpenURL("https://github.com/Vendicated/Vencord")
 		}),
 		rowAlignedLabel("|", ThemeGrey0, footerFont),
-		rowAlignedLink("Support & FAQ", "https://vencord.dev/support", footerFont, padX, padY, func() {
-			g.OpenURL("https://vencord.dev/support")
+		rowAlignedLink("Issues & Support", InstallerRepoUrl+"/issues", footerFont, padX, padY, func() {
+			g.OpenURL(InstallerRepoUrl + "/issues")
 		}),
 		rowAlignedLabel("|", ThemeGrey0, footerFont),
 		rowAlignedLink("GitHub", VencordRepoUrl, footerFont, padX, padY, func() {
@@ -1347,7 +1347,7 @@ func renderInstaller() g.Widget {
 			ThemeAccentYellow,
 			ThemeBgVisualYellow,
 			"Official Download Notice",
-			"GitHub and vencord.dev are the only official places to get Vencord. Any other site claiming to be us is malicious.\n"+
+			"github.com/lupixele/Lencord and github.com/lupixele/LencordInstaller are the official sources for Lencord (forked from Vendicated/Vencord).\n"+
 				"If you downloaded from any other source, delete / uninstall everything immediately, run a malware scan, and change your Discord password.",
 			nil,
 		),
@@ -1373,20 +1373,20 @@ func renderInstaller() g.Widget {
 
 		renderFooter(),
 
-		PostActionModal("#patched", "Installed!", "Vencord was successfully installed!", "Vencord was successfully installed!"),
-		PostActionModal("#unpatched", "Uninstalled", "Vencord has been uninstalled!", "Vencord has been uninstalled!"),
+		PostActionModal("#patched", "Installed!", "Lencord was successfully installed!", "Lencord was successfully installed!"),
+		PostActionModal("#unpatched", "Uninstalled", "Lencord has been uninstalled!", "Lencord has been uninstalled!"),
 		InfoModal("#scuffed-install", "Hold On!", "You have a broken Discord Install.\n"+
 			"Sometimes Discord decides to install to the wrong location for some reason!\n"+
-			"You need to fix this before patching, otherwise Vencord will likely not work.\n\n"+
+			"You need to fix this before patching, otherwise Lencord will likely not work.\n\n"+
 			"Use the below button to jump there and delete any folder called Discord or Squirrel.\n"+
 			"If the folder is now empty, feel free to go back a step and delete that folder too.\n"+
 			"Then see if Discord still starts. If not, reinstall it."),
 		RawInfoModal("#openasar-confirm", "OpenAsar", "OpenAsar is an open-source alternative of Discord desktop's app.asar.\n"+
-			"Vencord is in no way affiliated with OpenAsar.\n"+
+			"Lencord is in no way affiliated with OpenAsar.\n"+
 			"You're installing OpenAsar at your own risk. If you run into issues with OpenAsar,\n"+
 			"no support will be provided, join the OpenAsar Server instead!\n\n"+
 			"To install OpenAsar, press Accept and click 'Install OpenAsar' again.", "", true),
-		InfoModal("#insufficient-permissions", "Insufficient Permissions", "Enable Full Disk Access for Vencord Installer in System Settings.\n"+fullDiskAccessRetry),
+		InfoModal("#insufficient-permissions", "Insufficient Permissions", "Enable Full Disk Access for Lencord Installer in System Settings.\n"+fullDiskAccessRetry),
 		PostActionModal("#openasar-patched", "Successfully Installed OpenAsar", "OpenAsar was successfully installed!", "If Discord is still open, fully close it first. Then start it again and verify OpenAsar installed successfully!"),
 		PostActionModal("#openasar-unpatched", "Successfully Uninstalled OpenAsar", "OpenAsar has been uninstalled!", "If Discord is still open, fully close it first. Then start it again and it should be back to stock!"),
 		InfoModal("#invalid-custom-location", "Invalid Location", "The specified location is not a valid Discord install.\nMake sure you select the base folder.\n\nHint: Discord snap is not supported. Use flatpak or .deb."),
@@ -1415,7 +1415,7 @@ func loop() {
 								ThemeAccentRed,
 								ThemeBgVisualRed,
 								"Failed to fetch release info from GitHub",
-								"Vencord build downloads are currently unavailable.",
+								"Lencord build downloads are currently unavailable.",
 								g.Column(
 									g.Custom(func() {
 										labelFont := fontRegular(20)
@@ -1431,8 +1431,8 @@ func loop() {
 											rowH,
 											scaled(2),
 											rowAlignedLabel("If this issue persists, visit", ThemeFg1, labelFont),
-											rowAlignedLink("our support page", "https://vencord.dev/support", linkFont, padX, padY, func() {
-												g.OpenURL("https://vencord.dev/support")
+											rowAlignedLink("GitHub Issues", InstallerRepoUrl+"/issues", linkFont, padX, padY, func() {
+												g.OpenURL(InstallerRepoUrl + "/issues")
 											}),
 											rowAlignedLabel("for help.", ThemeFg1, labelFont),
 										).Build()
