@@ -11,9 +11,9 @@ import (
 )
 
 const ReleaseUrl = "https://api.github.com/repos/lupixele/Lencord/releases/latest"
-const ReleaseUrlFallback = "https://api.github.com/repos/lupixele/Lencord/releases/latest"
+const ReleaseUrlFallback = "https://github.com/lupixele/Lencord/releases/latest/download/release.json"
 const InstallerReleaseUrl = "https://api.github.com/repos/lupixele/LencordInstaller/releases/latest"
-const InstallerReleaseUrlFallback = "https://api.github.com/repos/lupixele/LencordInstaller/releases/latest"
+const InstallerReleaseUrlFallback = "https://github.com/lupixele/LencordInstaller/releases/latest/download/release.json"
 
 var UserAgent = "LencordInstaller/" + buildinfo.InstallerGitHash + " (https://github.com/lupixele/LencordInstaller)"
 

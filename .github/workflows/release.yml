@@ -174,6 +174,10 @@ jobs:
           name: LencordInstaller-windows
           path: build-windows
 
+      - name: Generate release manifest
+        run: |
+          python3 -c 'import json, os; ver = os.environ["VERSION"]; repo = os.environ["GITHUB_REPOSITORY"]; files = ["LencordInstallerCli-linux", "LencordInstaller-linux", "LencordInstallerCli.exe", "LencordInstaller.exe"]; print(json.dumps({"tag_name": ver, "name": ver, "assets": [{"name": f, "browser_download_url": f"https://github.com/{repo}/releases/download/{ver}/{f}"} for f in files]}, indent=2))' > release.json
+
       - name: Create the release
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         env:
@@ -189,3 +193,4 @@ jobs:
             build-linux/LencordInstaller-linux
             build-windows/LencordInstallerCli.exe
             build-windows/LencordInstaller.exe
+            release.json
