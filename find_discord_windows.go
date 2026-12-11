@@ -51,7 +51,9 @@ func ParseDiscord(p, branch string) *DiscordInstall {
 		}
 	}
 
-	if resourcesPath == "" {
+	hasPhoenix, phoenixActive, phoenixVersion := inspectPhoenixState(p, resourcesPath, entries)
+
+	if resourcesPath == "" && !hasPhoenix {
 		return nil
 	}
 
@@ -60,11 +62,14 @@ func ParseDiscord(p, branch string) *DiscordInstall {
 	}
 
 	return &DiscordInstall{
-		path:          p,
-		branch:        branch,
-		resourcesPath: resourcesPath,
-		isPatched:     isPatched,
-		isFlatpak:     false,
+		path:           p,
+		branch:         branch,
+		resourcesPath:  resourcesPath,
+		isPatched:      isPatched,
+		isFlatpak:      false,
+		hasPhoenix:     hasPhoenix,
+		phoenixActive:  phoenixActive,
+		phoenixVersion: phoenixVersion,
 	}
 }
 

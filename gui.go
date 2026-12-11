@@ -381,6 +381,22 @@ func handleUnpatch() {
 	}
 }
 
+func handleSwitchElectron() {
+	choice := getChosenInstall()
+	if choice == nil {
+		return
+	}
+	PreparePatch(choice)
+	if err := choice.SwitchToElectron(); err != nil {
+		choice.ClearPendingRelaunch()
+		handleErr(choice, err, "switch to Electron on")
+		return
+	}
+	preparePostPatchRelaunch(choice)
+	g.OpenPopup("#switched-electron")
+	g.Update()
+}
+
 func handleOpenAsar() {
 	choice := getChosenInstall()
 	if choice == nil {
@@ -484,11 +500,19 @@ func (di *DiscordInstall) Patch() {
 	if CheckScuffedInstall() {
 		return
 	}
+	switchedPhoenix := di.phoenixActive
 	if err := di.patch(); err != nil {
 		di.ClearPendingRelaunch()
 		handleErr(di, err, "patch")
 	} else {
 		preparePostPatchRelaunch(di)
+		if switchedPhoenix && !di.phoenixActive {
+			if relaunchNote == "" {
+				relaunchNote = "Switched Discord launcher from Phoenix (Rust) to Electron so Lencord loads on startup."
+			} else {
+				relaunchNote = "Switched Discord launcher from Phoenix (Rust) to Electron.\n" + relaunchNote
+			}
+		}
 		g.OpenPopup("#patched")
 	}
 }
@@ -1022,6 +1046,7 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 	radioFont := fontSemiBold(20)
 	badgeFont := fontSemiBold(18)
 	pathFont := fontRegular(20)
+	selectedDiscord := getSelectedDiscord()
 
 	return renderAutoHeightCard(
 		"InstallSection",
@@ -1118,8 +1143,17 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 				rowAlignedRadio(label+"##discord_"+strconv.Itoa(i), radioIdx == i, radioFont, makeRadioOnChange(i)),
 			}
 
-			if d.isPatched {
-				items = append(items, rowAlignedLabel("[Lencord Installed]", ThemeAccentGreen, badgeFont))
+			if d.phoenixActive {
+				items = append(items, rowAlignedLabel("[Phoenix / Rust]", ThemeAccentOrange, badgeFont))
+			}
+			if !d.HasElectron() {
+				items = append(items, rowAlignedLabel("[Electron Missing]", ThemeAccentRed, badgeFont))
+			} else if d.isPatched {
+				if d.phoenixActive {
+					items = append(items, rowAlignedLabel("[Electron Patched - Inactive]", ThemeAccentYellow, badgeFont))
+				} else {
+					items = append(items, rowAlignedLabel("[Lencord Installed]", ThemeAccentGreen, badgeFont))
+				}
 			}
 			if d.isOpenAsar != nil && *d.isOpenAsar {
 				items = append(items, rowAlignedLabel("[OpenAsar]", ThemeAccentAqua, badgeFont))
@@ -1228,6 +1262,48 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 				).Build()
 			})
 		}, nil},
+
+		&CondWidget{selectedDiscord != nil && selectedDiscord.phoenixActive, func() g.Widget {
+			if selectedDiscord.HasElectron() {
+				electronDir := path.Base(path.Dir(selectedDiscord.resourcesPath))
+				return g.Column(
+					g.Dummy(0, scaled(10)),
+					renderCalloutCard(
+						"PhoenixNoticeCard",
+						ThemeAccentOrange,
+						ThemeBgVisualYellow,
+						"Discord Phoenix (Rust) Is Active",
+						"Phoenix is a native Rust (GPUI) binary with no Electron/Chromium runtime, so JS/CSS mods like Lencord cannot load inside Phoenix.\n"+
+							"An Electron build ("+electronDir+") is still present here. Install/Repair or Switch to Electron sets launcher_settings.toml back to Electron so Lencord loads.",
+						fontSemiBold(18).style().To(
+							accentButton(
+								"Switch to Electron",
+								ThemeAccentPurple,
+								scaled(210),
+								scaled(38),
+								false,
+								"Update launcher_settings.toml to boot Electron instead of Phoenix (Rust)",
+								handleSwitchElectron,
+							),
+						),
+					),
+				)
+			}
+
+			verLabel := Ternary(selectedDiscord.phoenixVersion != "", selectedDiscord.phoenixVersion, "phoenix")
+			return g.Column(
+				g.Dummy(0, scaled(10)),
+				renderCalloutCard(
+					"PhoenixNoticeCard",
+					ThemeAccentRed,
+					ThemeBgVisualRed,
+					"Discord Phoenix (Rust) Only - Cannot Patch",
+					"This install only has native Rust Phoenix ("+verLabel+") and no Electron app folder (resources/app.asar).\n"+
+						"Lencord only runs on Electron/Web Discord. Switch back to Electron in Discord Settings -> Phoenix or reinstall Discord.",
+					nil,
+				),
+			)
+		}, nil},
 	)
 }
 
@@ -1243,16 +1319,21 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 
 		noSelection := !hasValidSelection()
 		waitingGithub := !IsDevInstall && !githubDone.Load()
-		installDisabled := GithubError != nil || waitingGithub || noSelection
-		actionDisabled := noSelection
+		electronMissing := currentDiscord != nil && !currentDiscord.HasElectron()
+		installDisabled := GithubError != nil || waitingGithub || noSelection || electronMissing
+		actionDisabled := noSelection || electronMissing
 
 		installTip := "Patch the selected Discord install with Lencord"
+		uninstallTip := "Remove Lencord from the selected Discord install"
 		if GithubError != nil {
 			installTip = "Unavailable: failed to fetch Lencord release info from GitHub"
 		} else if waitingGithub {
 			installTip = "Waiting for latest Lencord release info from GitHub..."
 		} else if noSelection {
 			installTip = "Select a Discord installation first"
+		} else if electronMissing {
+			installTip = "Unavailable: Phoenix-only (Rust) Discord install has no Electron app.asar"
+			uninstallTip = installTip
 		}
 
 		repairTip := "Re-download the latest Lencord build and repair the selected install"
@@ -1263,6 +1344,9 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 		openAsarLabel := Ternary(isOpenAsar, "Uninstall OpenAsar", Ternary(currentDiscord != nil, "Install OpenAsar", "(Un-)Install OpenAsar"))
 		openAsarColor := Ternary(isOpenAsar, ThemeAccentRed, ThemeAccentAqua)
 		openAsarTip := Ternary(isOpenAsar, "Restore Discord's original app.asar", "Install OpenAsar for faster startup & performance")
+		if electronMissing {
+			openAsarTip = installTip
+		}
 
 		fontSemiBold(20).style().To(
 			g.Row(
@@ -1277,7 +1361,7 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 						}
 					}
 				}),
-				accentButton("Uninstall", ThemeAccentRed, btnW, btnH, actionDisabled, "Remove Lencord from the selected Discord install", handleUnpatch),
+				accentButton("Uninstall", ThemeAccentRed, btnW, btnH, actionDisabled, uninstallTip, handleUnpatch),
 				accentButton(openAsarLabel, openAsarColor, btnW, btnH, actionDisabled, openAsarTip, handleOpenAsar),
 			),
 		).Build()
@@ -1375,6 +1459,7 @@ func renderInstaller() g.Widget {
 
 		PostActionModal("#patched", "Installed!", "Lencord was successfully installed!", "Lencord was successfully installed!"),
 		PostActionModal("#unpatched", "Uninstalled", "Lencord has been uninstalled!", "Lencord has been uninstalled!"),
+		PostActionModal("#switched-electron", "Switched to Electron!", "Discord launcher switched from Phoenix (Rust) to Electron.", "Discord launcher was switched from Phoenix (Rust) to Electron. Launch Discord to load Lencord."),
 		InfoModal("#scuffed-install", "Hold On!", "You have a broken Discord Install.\n"+
 			"Sometimes Discord decides to install to the wrong location for some reason!\n"+
 			"You need to fix this before patching, otherwise Lencord will likely not work.\n\n"+

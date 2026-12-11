@@ -37,6 +37,10 @@ func (di *DiscordInstall) IsOpenAsar() (retBool bool) {
 	if di.isOpenAsar != nil {
 		return *di.isOpenAsar
 	}
+	if !di.HasElectron() {
+		di.isOpenAsar = Ptr(false)
+		return false
+	}
 
 	defer func() {
 		Log.Debug("Checking if", di.path, "is using OpenAsar:", retBool)
@@ -64,6 +68,9 @@ func (di *DiscordInstall) IsOpenAsar() (retBool bool) {
 }
 
 func (di *DiscordInstall) InstallOpenAsar() error {
+	if !di.HasElectron() {
+		return di.RequireElectronError("install OpenAsar")
+	}
 	PreparePatch(di)
 
 	asarFile, err := FindAsarFile(di.resourcesPath)
@@ -97,6 +104,9 @@ func (di *DiscordInstall) InstallOpenAsar() error {
 }
 
 func (di *DiscordInstall) UninstallOpenAsar() error {
+	if !di.HasElectron() {
+		return di.RequireElectronError("uninstall OpenAsar")
+	}
 	PreparePatch(di)
 
 	dir := di.resourcesPath

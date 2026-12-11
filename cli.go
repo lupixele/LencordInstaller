@@ -84,6 +84,7 @@ func main() {
 	var uninstallFlag = flag.Bool("uninstall", false, "Uninstall Lencord")
 	var installOpenAsarFlag = flag.Bool("install-openasar", false, "Install OpenAsar")
 	var uninstallOpenAsarFlag = flag.Bool("uninstall-openasar", false, "Uninstall OpenAsar")
+	var switchElectronFlag = flag.Bool("switch-electron", false, "Switch Discord launcher from Phoenix (Rust) back to Electron")
 	var locationFlag = flag.String("location", "", "The location of the Discord install to modify")
 	var branchFlag = flag.String("branch", "", "The branch of Discord to modify [auto|stable|ptb|canary]")
 	flag.Parse()
@@ -131,8 +132,8 @@ func main() {
 		}
 	}
 
-	install, uninstall, update, installOpenAsar, uninstallOpenAsar := *installFlag, *uninstallFlag, *updateFlag, *installOpenAsarFlag, *uninstallOpenAsarFlag
-	switches := []*bool{&install, &update, &uninstall, &installOpenAsar, &uninstallOpenAsar}
+	install, uninstall, update, installOpenAsar, uninstallOpenAsar, switchElectron := *installFlag, *uninstallFlag, *updateFlag, *installOpenAsarFlag, *uninstallOpenAsarFlag, *switchElectronFlag
+	switches := []*bool{&install, &update, &uninstall, &installOpenAsar, &uninstallOpenAsar, &switchElectron}
 	var discord *DiscordInstall
 
 	if !SliceContainsFunc(switches, func(b *bool) bool { return *b }) {
@@ -144,13 +145,14 @@ func main() {
 			"Uninstall Lencord",
 			"Install OpenAsar",
 			"Uninstall OpenAsar",
+			"Switch Phoenix (Rust) to Electron",
 			"View Help Menu",
 			"Update Lencord Installer",
 			"Quit",
 		}
 
 		for {
-			install, uninstall, update, installOpenAsar, uninstallOpenAsar = false, false, false, false, false
+			install, uninstall, update, installOpenAsar, uninstallOpenAsar, switchElectron = false, false, false, false, false, false
 
 			_, choice, err := runSelect("What would you like to do?", choices, false, false, true)
 			handlePromptError(err)
@@ -176,6 +178,8 @@ func main() {
 				action = "unpatch"
 			} else if update {
 				action = "repair"
+			} else if switchElectron {
+				action = "switch to Electron"
 			}
 
 			selected, err := promptDiscord(action, *locationFlag, *branchFlag, true)
@@ -196,6 +200,9 @@ func main() {
 			discord, err = promptDiscord("patch", *locationFlag, *branchFlag, false)
 			handlePromptError(err)
 		}
+		if discord.phoenixActive && discord.HasElectron() {
+			Log.Warn("Discord Phoenix (Rust) is active on this install; patching Electron and switching launcher_settings.toml to Electron...")
+		}
 		errSilent = discord.patch()
 	} else if uninstall {
 		if discord == nil {
@@ -208,18 +215,27 @@ func main() {
 			discord, err = promptDiscord("repair", *locationFlag, *branchFlag, false)
 			handlePromptError(err)
 		}
-		Log.Info("Downloading latest Lencord files...")
-		err = installLatestBuilds()
-		if err == nil {
-			Log.Info("Done!")
-			errSilent = discord.patch()
+		if !discord.HasElectron() {
+			err = discord.RequireElectronError("repair")
+		} else {
+			if discord.phoenixActive {
+				Log.Warn("Discord Phoenix (Rust) is active on this install; repairing Electron and switching launcher_settings.toml to Electron...")
+			}
+			Log.Info("Downloading latest Lencord files...")
+			err = installLatestBuilds()
+			if err == nil {
+				Log.Info("Done!")
+				errSilent = discord.patch()
+			}
 		}
 	} else if installOpenAsar {
 		if discord == nil {
 			discord, err = promptDiscord("patch", *locationFlag, *branchFlag, false)
 			handlePromptError(err)
 		}
-		if !discord.IsOpenAsar() {
+		if !discord.HasElectron() {
+			err = discord.RequireElectronError("install OpenAsar")
+		} else if !discord.IsOpenAsar() {
 			err = discord.InstallOpenAsar()
 		} else {
 			die("OpenAsar already installed")
@@ -229,10 +245,26 @@ func main() {
 			discord, err = promptDiscord("patch", *locationFlag, *branchFlag, false)
 			handlePromptError(err)
 		}
-		if discord.IsOpenAsar() {
+		if !discord.HasElectron() {
+			err = discord.RequireElectronError("uninstall OpenAsar")
+		} else if discord.IsOpenAsar() {
 			err = discord.UninstallOpenAsar()
 		} else {
 			die("OpenAsar not installed")
+		}
+	} else if switchElectron {
+		if discord == nil {
+			discord, err = promptDiscord("switch to Electron", *locationFlag, *branchFlag, false)
+			handlePromptError(err)
+		}
+		if !discord.HasElectron() {
+			err = discord.RequireElectronError("switch to Electron")
+		} else {
+			PreparePatch(discord)
+			err = discord.SwitchToElectron()
+			if err == nil {
+				Log.Info("Switched Discord launcher distribution to Electron (app)!")
+			}
 		}
 	}
 
@@ -580,15 +612,27 @@ func formatDiscordSelectItem(install *DiscordInstall, maxItemWidth, maxDetailWid
 	branch := branchDisplayName(install.branch)
 	sep := " - "
 	badge := ""
-	if install.isPatched {
-		badge = " [Lencord Installed]"
+	badgeColor := styleGreen
+	if install.phoenixActive {
+		badge += " [Phoenix / Rust]"
+		badgeColor = styleYellow
+	}
+	if !install.HasElectron() {
+		badge += " [Electron Missing]"
+		badgeColor = styleRed
+	} else if install.isPatched {
+		if install.phoenixActive {
+			badge += " [Electron Patched - Inactive]"
+		} else {
+			badge += " [Lencord Installed]"
+		}
 	}
 
 	full := branch + sep + install.path + badge
 	if len([]rune(full)) <= maxItemWidth {
 		return selectItem{
-			active:   styleBoldCyan.Sprint(branch) + styleCyan.Sprint(sep+install.path) + styleGreen.Sprint(badge),
-			inactive: styleBold.Sprint(branch) + styleFaint.Sprint(sep+install.path) + styleGreen.Sprint(badge),
+			active:   styleBoldCyan.Sprint(branch) + styleCyan.Sprint(sep+install.path) + badgeColor.Sprint(badge),
+			inactive: styleBold.Sprint(branch) + styleFaint.Sprint(sep+install.path) + badgeColor.Sprint(badge),
 			selected: full,
 		}, false
 	}
@@ -598,20 +642,20 @@ func formatDiscordSelectItem(install *DiscordInstall, maxItemWidth, maxDetailWid
 	suffixCut := false
 	if availPath >= 10 {
 		shortPath := truncateMiddle(install.path, availPath)
-		active = styleBoldCyan.Sprint(branch) + styleCyan.Sprint(sep+shortPath) + styleGreen.Sprint(badge)
-		inactive = styleBold.Sprint(branch) + styleFaint.Sprint(sep+shortPath) + styleGreen.Sprint(badge)
+		active = styleBoldCyan.Sprint(branch) + styleCyan.Sprint(sep+shortPath) + badgeColor.Sprint(badge)
+		inactive = styleBold.Sprint(branch) + styleFaint.Sprint(sep+shortPath) + badgeColor.Sprint(badge)
 		selected = branch + sep + shortPath + badge
 	} else {
 		truncated := truncateEnd(full, maxItemWidth)
 		active = styleBoldCyan.Sprint(truncated)
 		inactive = truncated
 		selected = truncated
-		suffixCut = install.isPatched
+		suffixCut = badge != ""
 	}
 
 	details := wrapDetailLine("Path", install.path, maxDetailWidth, nil)
-	if suffixCut {
-		details += "\n" + wrapDetailLine("Status", "Lencord Installed", maxDetailWidth, styleGreen)
+	if suffixCut && badge != "" {
+		details += "\n" + wrapDetailLine("Status", strings.TrimSpace(badge), maxDetailWidth, badgeColor)
 	}
 
 	return selectItem{

@@ -174,11 +174,34 @@ func killRunningInstance(_ *DiscordInstall, info *RunningDiscord) error {
 	return nil
 }
 
-func launchDetached(_ *DiscordInstall, info *RunningDiscord) error {
-	Log.Info("Relaunching", info.exe, "with args", info.args)
+func windowsExecutableForBranch(branch string) string {
+	if name, ok := windowsNames[branch]; ok {
+		return name + ".exe"
+	}
+	return "Discord.exe"
+}
 
-	cmd := exec.Command(info.exe, info.args...)
-	cmd.Dir = path.Dir(info.exe)
+func resolveWindowsRelaunchTarget(di *DiscordInstall, info *RunningDiscord) (string, []string) {
+	if di != nil && !di.phoenixActive && di.HasElectron() && isPhoenixExecutablePath(info.exe) {
+		exeName := windowsExecutableForBranch(di.branch)
+		launcherExe := path.Join(di.path, exeName)
+		if ExistsFile(launcherExe) {
+			return launcherExe, nil
+		}
+		electronExe := path.Join(path.Dir(di.resourcesPath), exeName)
+		if ExistsFile(electronExe) {
+			return electronExe, nil
+		}
+	}
+	return info.exe, info.args
+}
+
+func launchDetached(di *DiscordInstall, info *RunningDiscord) error {
+	exePath, args := resolveWindowsRelaunchTarget(di, info)
+	Log.Info("Relaunching", exePath, "with args", args)
+
+	cmd := exec.Command(exePath, args...)
+	cmd.Dir = path.Dir(exePath)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		CreationFlags: windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP,
 	}

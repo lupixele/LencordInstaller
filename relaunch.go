@@ -62,7 +62,10 @@ func isElectronHelperArgv(args []string) bool {
 
 func isIgnoredHelperBinary(exePath string) bool {
 	switch strings.ToLower(path.Base(exePath)) {
-	case "update.exe", "squirrel.exe", "crashpad_handler", "crashpad_handler.exe", "chrome_crashpad_handler", "chrome-sandbox":
+	case "update.exe", "squirrel.exe", "crashpad_handler", "crashpad_handler.exe", "chrome_crashpad_handler", "chrome-sandbox",
+		"discord helper (crash handler).exe", "discordhookhelper.exe", "discordhookhelper64.exe",
+		"discordsystemhelper.exe", "discord_media.exe", "video-codec-probe.exe",
+		"updater_bootstrap.exe", "updater_launcher.exe":
 		return true
 	}
 	return false

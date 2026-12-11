@@ -50,13 +50,16 @@ func init() {
 }
 
 type DiscordInstall struct {
-	path          string // the base path
-	branch        string // canary / stable / ...
-	resourcesPath string // app-{VERSION}/resources
-	isPatched     bool
-	isFlatpak     bool
-	isOpenAsar    *bool
-	relaunchInfo  *RunningDiscord
+	path           string // the base path
+	branch         string // canary / stable / ...
+	resourcesPath  string // app-{VERSION}/resources
+	isPatched      bool
+	isFlatpak      bool
+	hasPhoenix     bool   // true if phoenix-* dir or launcher_settings distribution=phoenix exists
+	phoenixActive  bool   // true if Phoenix (Rust) is the active or only runtime
+	phoenixVersion string // latest phoenix-* folder name, if present
+	isOpenAsar     *bool
+	relaunchInfo   *RunningDiscord
 }
 
 //region Patch
@@ -97,6 +100,11 @@ func patchAppAsar(dir string) (err error) {
 
 func (di *DiscordInstall) patch() error {
 	Log.Info("Patching " + di.path + "...")
+	if !di.HasElectron() {
+		err := di.RequireElectronError("patch")
+		Log.Error(err.Error())
+		return err
+	}
 	if LatestHash != InstalledHash {
 		if err := InstallLatestBuilds(); err != nil {
 			return nil // already shown dialog so don't return same error again
@@ -117,6 +125,12 @@ func (di *DiscordInstall) patch() error {
 
 	if err := patchAppAsar(di.resourcesPath); err != nil {
 		return err
+	}
+
+	if di.phoenixActive {
+		if err := di.SwitchToElectron(); err != nil {
+			Log.Warn("Lencord patched Electron resources, but failed to switch launcher_settings.toml from Phoenix to Electron:", err)
+		}
 	}
 
 	Log.Info("Successfully patched", di.path)
@@ -208,6 +222,11 @@ func unpatchAppAsar(dir string) (errOut error) {
 
 func (di *DiscordInstall) unpatch() error {
 	Log.Info("Unpatching " + di.path + "...")
+	if !di.HasElectron() {
+		err := di.RequireElectronError("unpatch")
+		Log.Error(err.Error())
+		return err
+	}
 
 	PreparePatch(di)
 

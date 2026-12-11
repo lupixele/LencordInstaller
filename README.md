@@ -6,6 +6,12 @@ The Lencord Installer allows you to install **[Lencord](https://github.com/lupix
 
 Download the latest release for Windows or Linux from [GitHub Releases](https://github.com/lupixele/LencordInstaller/releases/latest) (`LencordInstaller.exe` / `LencordInstallerCli.exe` / `LencordInstaller-linux` / `LencordInstallerCli-linux`).
 
+### Discord Phoenix (Rust) Compatibility
+
+Discord's **Phoenix** client is a native Rust/GPUI rewrite with no Electron runtime or `resources/app.asar`, so Electron JavaScript/CSS client mods (Lencord/Vencord) cannot inject into Phoenix itself.
+
+When Discord has both an Electron (`app-*`) build and Phoenix (`phoenix-*`) installed (for example after toggling **Switch to Phoenix** in Discord), Lencord Installer detects `launcher_settings.toml` (`distribution = "phoenix"`), flags it as `[Phoenix / Rust]`, switches `distribution` back to `"app"` on Install/Repair (or via **Switch to Electron** / `-switch-electron`), and relaunches the Electron client so Lencord remains active.
+
 ## Attribution
 
 Forked from **[Vencord/Installer](https://github.com/Vencord/Installer)** by Vendicated and contributors under **GPL-3.0-or-later**. Thanks to the Vencord team for the original installer and client mod.
